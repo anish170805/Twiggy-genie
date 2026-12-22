@@ -1,0 +1,8 @@
+context/
+raw/
+_old_phr/
+.env
+__pycache__/
+venv/
+.venv/
+.pytest_cache/
