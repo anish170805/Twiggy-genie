@@ -2,6 +2,9 @@
 
 **Twiggy Genie** is an AI food-ordering concierge built with **FastAPI**, **FastMCP** (Streamable HTTP), **LangChain** (**Gemini** primary + **Groq** fallback), **PostgreSQL**, and **Next.js**. It enforces strict dietary and allergen guardrails in deterministic Python/SQL, gates every checkout behind code-owned confirmation tokens, supports Hinglish/Hindi voice I/O, and provides time-of-day and live-weather vibe recommendations.
 
+- **Live Web App (Vercel):** https://twiggy-genie-seven-indol.vercel.app
+- **Live API & MCP Server (Render):** https://twiggy-genie-tym8.onrender.com (MCP endpoint: `https://twiggy-genie-tym8.onrender.com/mcp`)
+
 ---
 
 ## Key Features
@@ -62,18 +65,18 @@ The FastMCP server (`backend/mcp_server/server.py`) mounts at `/mcp` and exposes
 | `place_order` | Atomically create order, clear cart, and consume `confirmation_id` | **No** (code-owned) |
 
 ### Connecting an External MCP Client (e.g., Claude Code / Claude Desktop)
-1. Start the backend on port `8000` and mint a Bearer token:
+1. Mint a 7-day Bearer token (replace the URL with `http://localhost:8000` for local dev):
    ```powershell
-   $resp = Invoke-RestMethod -Method Post -Uri "http://localhost:8000/api/eval/token" `
+   $resp = Invoke-RestMethod -Method Post -Uri "https://twiggy-genie-tym8.onrender.com/api/eval/token" `
      -ContentType "application/json" `
      -Body '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru"}'
    $resp.token
    ```
 2. **Claude Code:**
    ```powershell
-   claude mcp add --transport http twiggy http://localhost:8000/mcp --header "Authorization: Bearer YOUR_TOKEN"
+   claude mcp add --transport http twiggy https://twiggy-genie-tym8.onrender.com/mcp --header "Authorization: Bearer YOUR_TOKEN"
    ```
-3. **Claude Desktop (`%APPDATA%\Claude\claude_desktop_config.json`):** Use `npx -y mcp-remote http://localhost:8000/mcp --header "Authorization:${AUTH_HEADER}"` with `AUTH_HEADER` set to `Bearer YOUR_TOKEN`.
+3. **Claude Desktop (`%APPDATA%\Claude\claude_desktop_config.json`):** Use `npx -y mcp-remote https://twiggy-genie-tym8.onrender.com/mcp --header "Authorization:${AUTH_HEADER}"` with `AUTH_HEADER` set to `Bearer YOUR_TOKEN`.
 
 ---
 
