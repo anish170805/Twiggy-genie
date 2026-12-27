@@ -15,6 +15,8 @@
 
 ---
 
+- **Architecture:** See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the full component diagram, 12-table data model, guardrail enforcement, and trade-offs.
+
 ## Architecture
 
 ```text
@@ -150,6 +152,45 @@ cd frontend
 npx tsc --noEmit
 npm run lint
 ```
+
+---
+
+## Test Logins & Auth Tokens
+
+No hardcoded demo password is seeded in `backend/db/seed.py`. To test:
+- **Web UI:** Click **Create account** on the login screen (`POST /auth/signup`) to register a fresh user with your chosen city, diet, allergens, and optional budget, then sign in with that email/password.
+- **MCP / API Bearer Token (no password needed):**
+  ```powershell
+  $resp = Invoke-RestMethod -Method Post -Uri "http://localhost:8000/api/eval/token" `
+    -ContentType "application/json" `
+    -Body '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru"}'
+  $resp.token
+  ```
+
+---
+
+## Feature Status
+
+| Area | Status | Details |
+|---|---|---|
+| Auth, Sessions & Security | Done | Argon2id hashing, `HttpOnly` JWT cookies, CSRF (`X-CSRF-Token`), origin checks, login lockout & rate limits |
+| Commerce & Guardrails | Done | City/open-hours checks, diet & allergen fail-closed checks, single-restaurant cart, SHA-256 `cart_hash`, >₹2,000 double confirm |
+| Order Simulator & Tracking | Done | `PLACED` → `ACCEPTED` → `PREPARING` → `OUT_FOR_DELIVERY` → `DELIVERED` + `cancel_order` |
+| MCP Server (`/mcp`) | Done | 9 Streamable HTTP tools with `DbTokenVerifier` Bearer auth and DNS-rebinding protection |
+| Agent Loop & Vibe Context | Done | Gemini primary + Groq fallback, code-owned `place_order`, Open-Meteo `get_vibe_context` for open-ended queries |
+| Next.js Frontend & Voice | Done | Pastel glassmorphism UI, streaming SSE chat, tabbed Cart & Orders (Tiles/Details), Hinglish `EN`/`HI` voice I/O |
+| M6 Evals | Done | 40-intent runner (`evals/run_evals.py`), 0 constraint violations, results recorded below |
+
+---
+
+## AI Usage Log
+
+| Phase | Tool / Model | What was done |
+|---|---|---|
+| Scaffolding & Backend | Antigravity (Gemini) | Built FastAPI auth/CSRF/rate-limiting, SQLAlchemy schema & seed, deterministic commerce guardrails, and FastMCP `/mcp` server |
+| Agent & Evals | Antigravity (Gemini) | Implemented MCP agent loop, `gemini-3.5-flash-lite` + `openai/gpt-oss-20b` (Groq) fallback, `evals/run_evals.py`, and ran 40-intent M6 evals |
+| Hinglish & Vibe Context | Antigravity (Gemini) | Added `get_vibe_context` (IST time + Open-Meteo weather), Hinglish/Devanagari confirmation parsing, and `en-IN`/`hi-IN` voice selection |
+| Frontend UI & Branding | Antigravity (Gemini) | Built Orders panel, Tiles/Details toggle, DishIQ-inspired pastel glassmorphism theme, Twiggy Genie logo integration, and clean repo docs |
 
 ---
 
