@@ -22,6 +22,11 @@ _YES = {
     "order kar do",
     "haan order kar do",
     "kar do",
+    "haan kar dijiye",
+    "order kar dijiye",
+    "kar dijiye",
+    "theek hai",
+    "thik hai",
 }
 _NO = {
     "no", "no thanks", "nope", "cancel", "cancel it", "dont order", "do not order",
@@ -34,6 +39,7 @@ _HI_YES = {
     "हा",
     "हाँ",
     "हां",
+    "जी",
     "हाँ जी",
     "हां जी",
     "जी हाँ",
@@ -43,6 +49,11 @@ _HI_YES = {
     "ऑर्डर कर दो",
     "हाँ ऑर्डर कर दो",
     "कर दो",
+    "हाँ कर दीजिए",
+    "हां कर दीजिए",
+    "ऑर्डर कर दीजिए",
+    "कर दीजिए",
+    "ठीक है",
 }
 _HI_NO = {
     "ना",

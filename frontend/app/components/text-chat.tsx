@@ -213,6 +213,7 @@ export function TextChat({
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
   const loadTokenRef = useRef(0);
   const skipLoadRef = useRef<string | null>(null);
+  const sendingRef = useRef(false);
   const voice = useVoice(setError);
 
   useEffect(() => {
@@ -269,7 +270,8 @@ export function TextChat({
 
   async function sendMessage(text: string, spoken = false) {
     const message = text.trim();
-    if (!message || processing || loadingConversation) return;
+    if (!message || processing || loadingConversation || sendingRef.current) return;
+    sendingRef.current = true;
     const messageId = crypto.randomUUID();
     const toolEvents: ToolEvent[] = [];
     const observeToolEvent = (toolEvent: ToolEvent) => {
@@ -340,6 +342,7 @@ export function TextChat({
         setError(cause instanceof Error ? cause.message : "We couldn’t send your message. Please try again.");
       }
     } finally {
+      sendingRef.current = false;
       setProcessing(false);
       setActiveStatus("");
       setActiveToolEvents([]);

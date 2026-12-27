@@ -6,11 +6,13 @@ export type VoiceLang = "en-IN" | "hi-IN";
 
 type Recognition = {
   lang: string;
+  continuous: boolean;
   interimResults: boolean;
   onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
   onerror: ((event: { error: string }) => void) | null;
   onend: (() => void) | null;
   start: () => void;
+  stop: () => void;
   abort: () => void;
 };
 type SpeechWindow = Window & {
@@ -165,15 +167,31 @@ export function useVoice(onError: (message: string) => void) {
     // Stop speech first so the mic never hears the assistant.
     window.speechSynthesis?.cancel();
     const recognition = new Recognizer();
+    let delivered = false;
     recognition.lang = lang;
+    recognition.continuous = false;
     recognition.interimResults = false;
-    recognition.onresult = (event) => onText(event.results[0][0].transcript);
+    recognition.onresult = (event) => {
+      if (delivered) return;
+      delivered = true;
+      const transcript = event.results[0]?.[0]?.transcript?.trim() ?? "";
+      active.current = null;
+      setListening(false);
+      try {
+        recognition.stop();
+      } catch {
+        // Ignore if already stopped.
+      }
+      if (transcript) onText(transcript);
+    };
     recognition.onerror = (event) => {
       if (event.error !== "aborted") onError("Couldn’t hear you. Check mic permission and try again.");
     };
     recognition.onend = () => {
-      active.current = null;
-      setListening(false);
+      if (active.current === recognition) {
+        active.current = null;
+        setListening(false);
+      }
     };
     active.current = recognition;
     setListening(true);

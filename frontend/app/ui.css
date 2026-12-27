@@ -77,9 +77,12 @@ body {
 .login-logo-img { width: 124px; height: 124px; object-fit: contain; filter: drop-shadow(0 8px 20px rgba(105, 84, 168, 0.18)); }
 .welcome-logo-img { display: block; width: 112px; height: 112px; margin: 0 auto 12px; object-fit: contain; filter: drop-shadow(0 10px 24px rgba(105, 84, 168, 0.18)); }
 .topbar-meta { gap: 10px; }
+.meta-label { font-size: 12px; font-weight: 600; color: var(--muted); }
 .meta-value { font-size: 13px; font-weight: 600; color: var(--foreground); }
+.conversation-value { min-width: 0; display: inline-flex; align-items: center; gap: 6px; }
+.conversation-value .meta-value { max-width: 150px; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-mono), monospace; font-size: 12px; }
 .profile-pill { padding-left: 8px; cursor: pointer; }
-.profile-pill:hover, .logout:hover, .topbar-copy:hover:not(:disabled) {
+.profile-pill:hover, .logout:hover {
   border-color: var(--accent);
   box-shadow: 0 6px 18px rgba(124, 92, 255, 0.14);
 }
@@ -96,7 +99,8 @@ body {
   font-size: 12px;
   font-weight: 700;
 }
-.topbar-copy { padding: 0 12px; color: var(--muted); cursor: pointer; }
+.topbar-copy { width: 28px; height: 28px; padding: 0; border-radius: 999px; border: 0; background: transparent; color: var(--muted); box-shadow: none; cursor: pointer; }
+.topbar-copy:hover:not(:disabled) { color: var(--accent); background: var(--accent-soft); }
 .topbar-copy:disabled { opacity: .45; cursor: not-allowed; }
 .copy-feedback { font-size: 12px; color: var(--accent); font-weight: 600; }
 .logout { font-size: 14px; font-weight: 600; cursor: pointer; }
