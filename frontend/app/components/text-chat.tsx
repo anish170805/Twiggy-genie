@@ -323,7 +323,7 @@ export function TextChat({
       }
       onConversationId(result.conversation_id);
       onConversationUpdated?.();
-      if (spoken) speak(result.answer, voice.lang);
+      if (spoken) speak(result.answer);
       setMessages((previous) => [
         ...previous,
         {

@@ -4,11 +4,12 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 export type VoiceLang = "en-IN" | "hi-IN";
 
+type SpeechResultItem = { transcript: string; isFinal?: boolean };
 type Recognition = {
   lang: string;
   continuous: boolean;
   interimResults: boolean;
-  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onresult: ((event: { results: ArrayLike<ArrayLike<SpeechResultItem> & { isFinal?: boolean }> }) => void) | null;
   onerror: ((event: { error: string }) => void) | null;
   onend: (() => void) | null;
   start: () => void;
@@ -58,10 +59,12 @@ function scoreVoice(voice: SpeechSynthesisVoice, preferHindi: boolean): number {
   return score;
 }
 
-function pickIndianVoice(text: string, preferredLang: VoiceLang): SpeechSynthesisVoice | null {
+function pickIndianVoice(text: string): SpeechSynthesisVoice | null {
   const voices = getVoices();
   if (!voices.length) return null;
-  const preferHindi = DEVANAGARI_RE.test(text) || preferredLang === "hi-IN";
+  // Match TTS voice to the actual script of the reply: mobile hi-IN voices
+  // often mangle Latin/Hinglish text, whereas en-IN handles English & Hinglish cleanly.
+  const preferHindi = DEVANAGARI_RE.test(text);
 
   let best: SpeechSynthesisVoice | null = null;
   let bestScore = 0;
@@ -85,6 +88,7 @@ function formatForSpeech(answer: string, preferHindi: boolean): string {
     .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}✅❌]/gu, "")
     .replace(/₹\s?(\d[\d,]*)/g, `$1 ${currency}`)
     .replace(/₹\s?/g, `${currency} `)
+    .replace(/\bETA\b/g, preferHindi ? "delivery time" : "estimated delivery")
     .replace(/\s*×\s*/g, " ")
     .replace(/\s*·\s*/g, ", ")
     .replace(/\s*\|\s*/g, ", ")
@@ -94,43 +98,47 @@ function formatForSpeech(answer: string, preferHindi: boolean): string {
     .trim();
 }
 
-function speakNow(answer: string, preferredLang: VoiceLang) {
+function speakNow(answer: string) {
   const hasDevanagari = DEVANAGARI_RE.test(answer);
-  const preferHindi = hasDevanagari || preferredLang === "hi-IN";
   const text = formatForSpeech(answer, hasDevanagari);
   if (!text) return;
 
   const utterance = new SpeechSynthesisUtterance(text);
-  const voice = pickIndianVoice(answer, preferredLang);
+  const voice = pickIndianVoice(answer);
   if (voice) {
     utterance.voice = voice;
     utterance.lang = voice.lang;
   } else {
-    utterance.lang = preferHindi ? "hi-IN" : "en-IN";
+    utterance.lang = hasDevanagari ? "hi-IN" : "en-IN";
   }
-  utterance.rate = 0.98;
-  utterance.pitch = 1.02;
+  utterance.rate = 0.96;
+  utterance.pitch = 1.0;
   utterance.volume = 1;
 
-  window.speechSynthesis.cancel();
-  window.speechSynthesis.speak(utterance);
+  const synth = window.speechSynthesis;
+  if (synth.speaking || synth.pending) {
+    synth.cancel();
+    window.setTimeout(() => synth.speak(utterance), 60);
+  } else {
+    synth.speak(utterance);
+  }
 }
 
-export function speak(answer: string, preferredLang: VoiceLang = "en-IN") {
+export function speak(answer: string) {
   if (!("speechSynthesis" in window)) return;
   if (getVoices().length > 0) {
-    speakNow(answer, preferredLang);
+    speakNow(answer);
     return;
   }
   // Voices often load asynchronously on first page load.
   const handleVoicesChanged = () => {
     window.speechSynthesis.removeEventListener("voiceschanged", handleVoicesChanged);
-    speakNow(answer, preferredLang);
+    speakNow(answer);
   };
   window.speechSynthesis.addEventListener("voiceschanged", handleVoicesChanged, { once: true });
   window.setTimeout(() => {
     window.speechSynthesis.removeEventListener("voiceschanged", handleVoicesChanged);
-    if (!window.speechSynthesis.speaking) speakNow(answer, preferredLang);
+    if (!window.speechSynthesis.speaking) speakNow(answer);
   }, 300);
 }
 
@@ -165,7 +173,9 @@ export function useVoice(onError: (message: string) => void) {
     const Recognizer = recognitionClass();
     if (!Recognizer) return;
     // Stop speech first so the mic never hears the assistant.
+    const wasSpeaking = Boolean(window.speechSynthesis?.speaking || window.speechSynthesis?.pending);
     window.speechSynthesis?.cancel();
+
     const recognition = new Recognizer();
     let delivered = false;
     recognition.lang = lang;
@@ -173,8 +183,10 @@ export function useVoice(onError: (message: string) => void) {
     recognition.interimResults = false;
     recognition.onresult = (event) => {
       if (delivered) return;
+      const firstResult = event.results[0];
+      if (firstResult && firstResult.isFinal === false) return;
       delivered = true;
-      const transcript = event.results[0]?.[0]?.transcript?.trim() ?? "";
+      const transcript = firstResult?.[0]?.transcript?.trim() ?? "";
       active.current = null;
       setListening(false);
       try {
@@ -195,7 +207,13 @@ export function useVoice(onError: (message: string) => void) {
     };
     active.current = recognition;
     setListening(true);
-    recognition.start();
+    if (wasSpeaking) {
+      window.setTimeout(() => {
+        if (active.current === recognition) recognition.start();
+      }, 150);
+    } else {
+      recognition.start();
+    }
   }
 
   return { supported, listening, lang, toggleLang, toggle };
